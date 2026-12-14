@@ -142,8 +142,9 @@ file with another extension is rejected before it is sent.
   chosen.
 - Percent cells (`50%`) in the rows after the last student, or in a row of
   percents above the header, are read as the **weight** of each column and
-  shown in smaller type in its feedback header: `Examen (50%)`. Columns whose header already
-  includes a percent are left as they are. In a grouped sheet the weight
+  shown in its feedback header: `Examen (50%)`. Columns whose header already
+  includes a percent do not get a second one. A percent in parentheses at the
+  end of a header is shown in smaller type. In a grouped sheet the weight
   belongs to the whole activity, whichever of its columns holds it.
 - Weights can be typed, changed or cleared next to each feedback column, which
   helps when the pasted grades have no percents. `50`, `50%`, `12,5%` and
@@ -165,14 +166,13 @@ file with another extension is rejected before it is sent.
 
 - The **Horitzontal / Vertical** toggle next to the example comment sets the
   feedback table's orientation. Vertical puts one row per column, which reads
-  better when there are many columns, with the grades aligned to
-  the right. The choice is remembered in the browser.
+  better when there are many columns, with the grades aligned to the right.
+  The choice is remembered in the browser.
   With a grouped sheet, horizontal keeps both header rows (each activity
   spanning its columns) and vertical becomes a grid: one row per activity, one
   column per attempt label and the result last, in bold. The final grade (the
-  grade column, such as `TOTAL`) is in bold in both layouts, with or
-  without grouped columns. Activities with fewer
-  attempts leave cells empty, and a single-column activity puts its value in
+  grade column, such as `TOTAL`) is in bold in both layouts, with or without
+  grouped columns. Activities with fewer attempts leave cells empty, and a single-column activity puts its value in
   the result column. Attempt labels are matched without case, accents or
   spaces (`Intent 1` = `intent1`). If activities name their result
   differently (`total`, `nota`), the result column shows each name:
