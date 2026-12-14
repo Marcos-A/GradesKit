@@ -22,11 +22,15 @@ PASS_GRADE = 5
 FAIL_MARKS = {"NP"}
 
 CENTER = "text-align:center;vertical-align:middle"
+# Grades read down a column in the vertical table, so their digits line up.
+RIGHT = "text-align:right;vertical-align:middle"
 TITLE_STYLE = f"{CENTER};background-color:#38761d;color:#ffffff;font-weight:bold"
 HEADER_STYLE = f"{CENTER};background-color:#6aa84f;color:#ffffff;font-weight:bold"
 # Row headers in the vertical table are text read down a column, so they are
 # left-aligned like text in a spreadsheet.
 ROW_HEADER_STYLE = HEADER_STYLE.replace("text-align:center", "text-align:left")
+# Column labels in the vertical grid sit over the right-aligned grades.
+GRID_HEADER_STYLE = HEADER_STYLE.replace(CENTER, RIGHT)
 STRIPE_BACKGROUND = "background-color:#d9ead3"
 FAIL_STYLE = "color:#e00000"
 # Column labels under an activity ("intent 1", "total") in two-row headers.
@@ -59,10 +63,10 @@ class FeedbackGroup:
         return len(self.entries) > 1 or bool(self.entries[0].sub)
 
 
-def _value_style(value: str, striped: bool) -> str:
-    """Centre a value, shade striped rows and show numbers under 5 and NP in red."""
+def _value_style(value: str, striped: bool, align: str = CENTER) -> str:
+    """Align a value, shade striped rows and show numbers under 5 and NP in red."""
 
-    parts = [CENTER]
+    parts = [align]
     if striped:
         parts.append(STRIPE_BACKGROUND)
     number = parse_number(value)
@@ -89,8 +93,11 @@ def render_feedback_table(
     footer_rows: list[list[str]],
     title: str = "",
     layout: str = LAYOUT_HORIZONTAL,
+    final_index: int | None = None,
 ) -> str:
     """Build the feedback table for one student.
+
+    `final_index` is the position of the final grade, shown in bold.
 
     `footer_rows` hold extra rows from the sheet such as maximum grades; rows
     that are empty for the chosen columns are left out.
@@ -100,15 +107,19 @@ def render_feedback_table(
         return ""
     footer_rows = [row for row in footer_rows if any(row)]
 
+    def grade_cell(index: int, striped: bool, align: str) -> str:
+        bold = f";{RESULT_STYLE}" if index == final_index else ""
+        return _cell("td", values[index], _value_style(values[index], striped, align) + bold)
+
     if layout == LAYOUT_VERTICAL:
         width = 2 + len(footer_rows)
         title_html = f"<thead><tr>{_cell('th', title, TITLE_STYLE, colspan=width)}</tr></thead>" if title else ""
         body = "".join(
             f"<tr>{_cell('th', header, ROW_HEADER_STYLE)}"
-            + _value_cells([value], striped=index % 2 == 1)
+            + grade_cell(index, striped=index % 2 == 1, align=RIGHT)
             + _value_cells([row[index] for row in footer_rows], striped=index % 2 == 1, small=True)
             + "</tr>"
-            for index, (header, value) in enumerate(zip(headers, values))
+            for index, header in enumerate(headers)
         )
         return f"{TABLE_OPEN}{title_html}<tbody>{body}</tbody></table>"
 
@@ -125,9 +136,10 @@ def render_feedback_table(
         if footer_rows
         else ""
     )
+    values_html = "".join(grade_cell(index, striped=False, align=CENTER) for index in range(len(values)))
     return (
         f"{TABLE_OPEN}<thead>{title_html}<tr>{header_html}</tr></thead>"
-        f"<tbody><tr>{_value_cells(values, striped=False)}</tr></tbody>{footer_html}</table>"
+        f"<tbody><tr>{values_html}</tr></tbody>{footer_html}</table>"
     )
 
 
@@ -146,7 +158,7 @@ def _grid_cell(entry: FeedbackEntry | None, striped: bool, bold: bool) -> str:
 
     if entry is None:
         return f'<td style="{_value_style("", striped)}"></td>'
-    style = _value_style(entry.value, striped) + (f";{RESULT_STYLE}" if bold else "")
+    style = _value_style(entry.value, striped, RIGHT) + (f";{RESULT_STYLE}" if bold else "")
     footers = "".join(f"<br><small>{escape(value)}</small>" for value in entry.footers if value)
     return f'<td style="{style}">{escape(entry.value)}{footers}</td>'
 
@@ -176,8 +188,8 @@ def _render_grid(groups: list[FeedbackGroup], title: str) -> str:
     title_html = f"<tr>{_cell('th', title, TITLE_STYLE, colspan=width)}</tr>" if title else ""
     header_html = (
         f"<tr>{_cell('th', '', HEADER_STYLE)}"
-        + "".join(_cell("th", _capitalized(label), HEADER_STYLE) for label in attempts.values())
-        + f"{_cell('th', result_label, HEADER_STYLE)}</tr>"
+        + "".join(_cell("th", _capitalized(label), GRID_HEADER_STYLE) for label in attempts.values())
+        + f"{_cell('th', result_label, GRID_HEADER_STYLE)}</tr>"
     )
     rows = []
     for index, group in enumerate(groups):

@@ -13,6 +13,7 @@ from pathlib import Path
 
 from gradeskit.feedback_html import (
     FAIL_STYLE,
+    GRID_HEADER_STYLE,
     RESULT_STYLE,
     HEADER_STYLE,
     ROW_HEADER_STYLE,
@@ -221,7 +222,23 @@ class FeedbackTests(unittest.TestCase):
         self.assertIn(f'<th style="{ROW_HEADER_STYLE}">Examen</th>', html)
         self.assertIn("text-align:left", ROW_HEADER_STYLE)
         self.assertIn(f'<th colspan="2" style="{TITLE_STYLE}">A1</th>', html)
-        self.assertIn('<td style="text-align:center;vertical-align:middle">8</td>', html)
+
+    def test_vertical_grades_are_right_aligned(self):
+        html = render_feedback_table(["Examen"], ["8"], [["50%"]], layout=LAYOUT_VERTICAL)
+        self.assertIn('<td style="text-align:right;vertical-align:middle">8</td>', html)
+        self.assertIn('<td style="text-align:center;vertical-align:middle"><small>50%</small></td>', html)
+
+    def test_final_grade_is_bold_in_simple_sheets(self):
+        sheet = analyse_grades_sheet(parse_table(GRADES_TEXT))
+        self.assertFalse(sheet.grouped)
+        for layout in (LAYOUT_HORIZONTAL, LAYOUT_VERTICAL):
+            html = student_feedback(sheet, sheet.student_rows[0], FillOptions(layout=layout))
+            cells = re.findall(r'<td style="([^"]*)">([^<]*)</td>', html)
+            self.assertEqual([value for style, value in cells if RESULT_STYLE in style], ["8"])
+            self.assertEqual(cells[-1][1], "8")
+        # Without the grade column in the comment, nothing is bold.
+        html = render_feedback_table(["A", "B"], ["6", "7"], [])
+        self.assertNotRegex(html, rf'<td style="[^"]*{RESULT_STYLE}')
 
     def test_vertical_rows_are_striped(self):
         html = render_feedback_table(["A", "B", "C"], ["6", "7", "8"], [], layout=LAYOUT_VERTICAL)
@@ -455,6 +472,12 @@ class GroupedFeedbackTests(unittest.TestCase):
         self.assertIn('<tr><th>Examen</th><td colspan="3"></td><td>6,25</td></tr>', plain)
         self.assertIn("<td>6,80<br><small>10</small></td>", plain)
         self.assertRegex(html, rf'<td style="[^"]*{RESULT_STYLE}">6,80')
+
+    def test_vertical_grid_grades_and_labels_are_right_aligned(self):
+        html = render_grouped_table(self.GROUPS, layout=LAYOUT_VERTICAL)
+        self.assertIn('<td style="text-align:right;vertical-align:middle">6,25</td>', html)
+        self.assertIn(f'<th style="{GRID_HEADER_STYLE}">Total</th>', html)
+        self.assertIn("text-align:right", GRID_HEADER_STYLE)
 
     def test_grid_matches_attempts_without_case_accents_or_spaces(self):
         groups = [

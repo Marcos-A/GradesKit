@@ -234,6 +234,7 @@ def student_feedback(sheet: GradesSheet, student_row: int, options: FillOptions)
         footer_rows=sheet.footer_values(columns) if options.include_footer else [],
         title=sheet.title,
         layout=options.layout,
+        final_index=columns.index(sheet.grade_column) if sheet.grade_column in columns else None,
     )
 
 
