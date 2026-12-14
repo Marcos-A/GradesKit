@@ -9,6 +9,7 @@ header cells with white text, light green stripes, and failing grades and
 The HTML is kept on a single line so the CSV cell stays simple.
 """
 
+import re
 from dataclasses import dataclass
 from html import escape
 
@@ -36,6 +37,9 @@ FAIL_STYLE = "color:#e00000"
 # Column labels under an activity ("intent 1", "total") in two-row headers.
 SUBHEADER_STYLE = f"{CENTER};background-color:#b6d7a8;color:#274e13;font-weight:bold;white-space:nowrap"
 RESULT_STYLE = "font-weight:bold"
+# The weight closing a column label, "(50%)", is smaller than the label.
+WEIGHT_STYLE = "font-size:80%"
+WEIGHT_SUFFIX = re.compile(r"\([^()]*%\s*\)$")
 
 
 @dataclass
@@ -75,12 +79,24 @@ def _value_style(value: str, striped: bool, align: str = CENTER) -> str:
     return ";".join(parts)
 
 
+def _spans(colspan: int | None, rowspan: int | None) -> str:
+    return (f' colspan="{colspan}"' if colspan else "") + (f' rowspan="{rowspan}"' if rowspan else "")
+
+
 def _cell(
     tag: str, value: str, style: str, small: bool = False, colspan: int | None = None, rowspan: int | None = None
 ) -> str:
     text = f"<small>{escape(value)}</small>" if small else escape(value)
-    span = (f' colspan="{colspan}"' if colspan else "") + (f' rowspan="{rowspan}"' if rowspan else "")
-    return f'<{tag}{span} style="{style}">{text}</{tag}>'
+    return f'<{tag}{_spans(colspan, rowspan)} style="{style}">{text}</{tag}>'
+
+
+def _label_cell(label: str, style: str, colspan: int | None = None, rowspan: int | None = None) -> str:
+    """A header cell for a column or activity, with its weight in smaller type."""
+
+    weight = WEIGHT_SUFFIX.search(label)
+    name = label[: weight.start()] if weight else label
+    suffix = f'<span style="{WEIGHT_STYLE}">{escape(weight.group())}</span>' if weight else ""
+    return f'<th{_spans(colspan, rowspan)} style="{style}">{escape(name)}{suffix}</th>'
 
 
 def _value_cells(values: list[str], striped: bool, small: bool = False) -> str:
@@ -115,7 +131,7 @@ def render_feedback_table(
         width = 2 + len(footer_rows)
         title_html = f"<thead><tr>{_cell('th', title, TITLE_STYLE, colspan=width)}</tr></thead>" if title else ""
         body = "".join(
-            f"<tr>{_cell('th', header, ROW_HEADER_STYLE)}"
+            f"<tr>{_label_cell(header, ROW_HEADER_STYLE)}"
             + grade_cell(index, striped=index % 2 == 1, align=RIGHT)
             + _value_cells([row[index] for row in footer_rows], striped=index % 2 == 1, small=True)
             + "</tr>"
@@ -124,7 +140,7 @@ def render_feedback_table(
         return f"{TABLE_OPEN}{title_html}<tbody>{body}</tbody></table>"
 
     title_html = f"<tr>{_cell('th', title, TITLE_STYLE, colspan=len(headers))}</tr>" if title else ""
-    header_html = "".join(_cell("th", header, HEADER_STYLE) for header in headers)
+    header_html = "".join(_label_cell(header, HEADER_STYLE) for header in headers)
     # The student's row is white and the footer rows continue the stripes.
     footer_html = (
         "<tfoot>"
@@ -206,7 +222,7 @@ def _render_grid(groups: list[FeedbackGroup], title: str) -> str:
         else:
             cells = "".join(_grid_cell(by_attempt.get(key), striped, False) for key in attempts)
             cells += _grid_cell(result, striped, bool(attempts) or bool(result and result.final))
-        rows.append(f"<tr>{_cell('th', group.label, ROW_HEADER_STYLE)}{cells}</tr>")
+        rows.append(f"<tr>{_label_cell(group.label, ROW_HEADER_STYLE)}{cells}</tr>")
     return f"{TABLE_OPEN}<thead>{title_html}{header_html}</thead><tbody>{''.join(rows)}</tbody></table>"
 
 
@@ -216,9 +232,9 @@ def _render_two_row_header(groups: list[FeedbackGroup], title: str) -> str:
     entries = [entry for group in groups for entry in group.entries]
     two_rows = any(group.spans for group in groups)
     top = "".join(
-        _cell("th", group.label, HEADER_STYLE, colspan=len(group.entries) if len(group.entries) > 1 else None)
+        _label_cell(group.label, HEADER_STYLE, colspan=len(group.entries) if len(group.entries) > 1 else None)
         if group.spans
-        else _cell("th", group.label, HEADER_STYLE, rowspan=2 if two_rows else None)
+        else _label_cell(group.label, HEADER_STYLE, rowspan=2 if two_rows else None)
         for group in groups
     )
     subs = "".join(
