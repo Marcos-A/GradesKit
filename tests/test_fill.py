@@ -21,6 +21,7 @@ from gradeskit.feedback_html import (
     LAYOUT_VERTICAL,
     STRIPE_BACKGROUND,
     TITLE_STYLE,
+    WEIGHT_STYLE,
     FeedbackEntry,
     FeedbackGroup,
     render_feedback_table,
@@ -62,7 +63,7 @@ MIXED_TEXT = (
 def unstyled(html: str) -> str:
     """Feedback HTML without the inline styles, to check its structure."""
 
-    return re.sub(r' style="[^"]*"', "", html)
+    return re.sub(r' style="[^"]*"|</?span[^>]*>', "", html)
 
 
 def filled_rows(options: FillOptions | None = None) -> list[list[str]]:
@@ -240,6 +241,15 @@ class FeedbackTests(unittest.TestCase):
         html = render_feedback_table(["A", "B"], ["6", "7"], [])
         self.assertNotRegex(html, rf'<td style="[^"]*{RESULT_STYLE}')
 
+    def test_weights_in_labels_are_smaller(self):
+        small = f'<span style="{WEIGHT_STYLE}">(9,09%)</span></th>'
+        groups = [FeedbackGroup("act 2a) (9,09%)", [FeedbackEntry("intent 1", "6", [], False), FeedbackEntry("total", "6", [], True)])]
+        for layout in (LAYOUT_HORIZONTAL, LAYOUT_VERTICAL):
+            html = render_feedback_table(["act 2a) (9,09%)", "Examen (oral)"], ["6", "7"], [], layout=layout)
+            self.assertIn(f">act 2a) {small}", html)
+            self.assertIn(">Examen (oral)</th>", html)
+            self.assertIn(f">act 2a) {small}", render_grouped_table(groups, layout=layout))
+
     def test_vertical_rows_are_striped(self):
         html = render_feedback_table(["A", "B", "C"], ["6", "7", "8"], [], layout=LAYOUT_VERTICAL)
         rows = re.findall(r"<tr>.*?</tr>", html)
@@ -366,8 +376,8 @@ class GroupedSheetTests(unittest.TestCase):
     def test_weight_under_the_first_column_belongs_to_the_activity(self):
         worksheet = read_worksheet(WORKSHEET_BYTES, "worksheet.csv")
         result = preview(worksheet, parse_table(MIXED_TEXT), FillOptions())
-        self.assertIn("Conceptes 01 (25%)", result["feedback_sample"])
-        self.assertIn("Pràctica 02 (25%)", result["feedback_sample"])
+        self.assertIn("Conceptes 01 (25%)", unstyled(result["feedback_sample"]))
+        self.assertIn("Pràctica 02 (25%)", unstyled(result["feedback_sample"]))
 
     def test_flat_sheet_has_no_group_row(self):
         sheet = analyse_grades_sheet(parse_table(GRADES_TEXT))

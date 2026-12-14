@@ -142,7 +142,7 @@ file with another extension is rejected before it is sent.
   chosen.
 - Percent cells (`50%`) in the rows after the last student, or in a row of
   percents above the header, are read as the **weight** of each column and
-  shown in its feedback header: `Examen (50%)`. Columns whose header already
+  shown in smaller type in its feedback header: `Examen (50%)`. Columns whose header already
   includes a percent are left as they are. In a grouped sheet the weight
   belongs to the whole activity, whichever of its columns holds it.
 - Weights can be typed, changed or cleared next to each feedback column, which
