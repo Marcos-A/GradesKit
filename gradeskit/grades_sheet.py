@@ -12,9 +12,11 @@ columns; one that takes a single column is a group of one, named by both
 header cells ("Projecte" over "final") or by the top one alone when the cell
 below is empty (a cell merged down).
 
-Weights are read from percent cells ("50%") only, either in the footer rows
-or in a row of percents above the header, and are shown next to each column
-header in the feedback. Other footer values, such as maximum grades, are kept
+Weights are read from percent cells ("50%"), either in the footer rows or in
+a row of percents above the header, and are shown next to each column header
+in the feedback. An optional activity may add points instead ("+2"); such a
+cell is read as its weight only in a row that also holds percents, since a
+plain number elsewhere is more likely a maximum grade. Other footer values, such as maximum grades, are kept
 apart so the teacher can choose to show them.
 """
 
@@ -27,6 +29,8 @@ from gradeskit.tabular import column_letter, parse_number
 HEADER_SCAN_ROWS = 15
 LETTER_PATTERN = re.compile(r"[^\W\d_]", re.UNICODE)
 PERCENT_PATTERN = re.compile(r"^\d+(?:[.,]\d+)?\s*%$")
+# Extra points an optional activity adds to the final grade: "+2", "+0,5".
+BONUS_PATTERN = re.compile(r"^\+\s*\d+(?:[.,]\d+)?$")
 PERSON_NAME_PATTERN = re.compile(r"^[^\W\d_][^\d]*[\s,][^\d]*[^\W\d_]$", re.UNICODE)
 # Identifiers kept out of the feedback by default: DNI/NIE, e-mails, masked
 # values ("****0528Q") and columns of large unique whole numbers (random keys).
@@ -139,37 +143,53 @@ def is_percent(value: str) -> bool:
     return bool(PERCENT_PATTERN.match(value.strip()))
 
 
+def is_bonus(value: str) -> bool:
+    return bool(BONUS_PATTERN.match(value.strip()))
+
+
 def _is_weights_row(row: list[str]) -> bool:
-    return any(row) and all(is_percent(cell) for cell in row if cell)
+    """Percents, maybe with some extra points ("+2"), but at least one percent."""
+
+    filled = [cell for cell in row if cell]
+    return any(is_percent(cell) for cell in filled) and all(is_percent(cell) or is_bonus(cell) for cell in filled)
+
+
+def _format_number(number: float) -> str:
+    return f"{number:.2f}".rstrip("0").rstrip(".").replace(".", ",")
 
 
 def format_weight(value: str) -> str:
     """Write a weight typed or read as "50", "50 %", "12,5%" or "0,5" as "50%".
 
-    Raises ValueError when the value is not a percentage.
+    Extra points keep their sign: "+ 2" and "+2,0" become "+2".
+    Raises ValueError when the value is neither a percentage nor extra points.
     """
 
+    if is_bonus(value):
+        return f"+{_format_number(float(value.strip()[1:].strip().replace(',', '.')))}"
     percent = normalize_percent(value) * 100
-    text = f"{percent:.2f}".rstrip("0").rstrip(".").replace(".", ",")
-    return f"{text}%"
+    return f"{_format_number(percent)}%"
 
 
 def detect_weights(
     rows: list[list[str]], weight_rows: list[int], footer_rows: list[int], columns: list[str]
 ) -> dict[int, tuple[int, str]]:
-    """Find the first percent cell of each column in the weights and footer rows.
+    """Find the first weight cell of each column in the weights and footer rows.
 
-    Columns whose header already shows a percent ("Examen 50%") are skipped so
-    the weight is not repeated.
+    A weight is a percent ("25%") or, in a row that also holds percents, extra
+    points ("+2"). Columns whose header already shows a percent ("Examen 50%")
+    are skipped so the weight is not repeated.
     """
 
+    scanned = weight_rows + footer_rows
+    with_percents = {row for row in scanned if any(is_percent(cell) for cell in rows[row])}
     cells: dict[int, tuple[int, str]] = {}
     for column, header in enumerate(columns):
         if "%" in header:
             continue
-        for row in weight_rows + footer_rows:
+        for row in scanned:
             value = rows[row][column]
-            if not is_percent(value):
+            if not (is_percent(value) or (row in with_percents and is_bonus(value))):
                 continue
             try:
                 cells[column] = (row, format_weight(value))

@@ -14,6 +14,7 @@ from pathlib import Path
 from gradeskit.feedback_html import (
     FAIL_STYLE,
     GRID_HEADER_STYLE,
+    MISSING_ATTEMPT_STYLE,
     RESULT_STYLE,
     HEADER_STYLE,
     ROW_HEADER_STYLE,
@@ -133,8 +134,27 @@ class GradesSheetTests(unittest.TestCase):
         self.assertEqual(format_weight("50"), "50%")
         self.assertEqual(format_weight("12,5 %"), "12,5%")
         self.assertEqual(format_weight("0,5"), "50%")
+        self.assertEqual(format_weight("+2"), "+2")
+        self.assertEqual(format_weight("+ 0,50"), "+0,5")
         with self.assertRaises(ValueError):
             format_weight("molt")
+
+    def test_extra_points_count_as_a_weight_beside_percents(self):
+        rows = parse_table("Nom\tExamen\tOpcional\tTOTAL\nVidal Roca, Anna\t8\t9\t9\n\t100%\t+2\t10,00\n")
+        sheet = analyse_grades_sheet(rows)
+        self.assertEqual(sheet.detected_weights, {1: "100%", 2: "+2"})
+        self.assertEqual(sheet.footer_values([1, 2, 3]), [["", "", "10,00"]])
+
+    def test_extra_points_alone_are_not_a_weight(self):
+        # Without a percent in the row, "+2" may be anything: it stays a footer value.
+        rows = parse_table("Nom\tExamen\tOpcional\nVidal Roca, Anna\t8\t9\n\t10,00\t+2\n")
+        self.assertEqual(analyse_grades_sheet(rows).detected_weights, {})
+
+    def test_weights_row_above_header_may_hold_extra_points(self):
+        rows = parse_table("TOTAL A1\n\t100%\t+1,5\nNom\tExamen\tOpcional\nVidal Roca, Anna\t8\t9\n")
+        sheet = analyse_grades_sheet(rows)
+        self.assertEqual((sheet.header_row, sheet.title), (2, "TOTAL A1"))
+        self.assertEqual(sheet.detected_weights, {1: "100%", 2: "+1,5"})
 
     def test_feedback_leaves_out_counter_and_name_columns(self):
         sheet = analyse_grades_sheet(parse_table(GRADES_TEXT))
@@ -241,6 +261,11 @@ class FeedbackTests(unittest.TestCase):
         html = render_feedback_table(["A", "B"], ["6", "7"], [])
         self.assertNotRegex(html, rf'<td style="[^"]*{RESULT_STYLE}')
 
+    def test_extra_points_in_labels_are_smaller(self):
+        small = f'<span style="{WEIGHT_STYLE}">(+2)</span></th>'
+        html = render_feedback_table(["Conceptes 04 [OPCIONAL] (+2)"], ["6"], [], layout=LAYOUT_VERTICAL)
+        self.assertIn(f">Conceptes 04 [OPCIONAL] {small}", html)
+
     def test_weights_in_labels_are_smaller(self):
         small = f'<span style="{WEIGHT_STYLE}">(9,09%)</span></th>'
         groups = [FeedbackGroup("act 2a) (9,09%)", [FeedbackEntry("intent 1", "6", [], False), FeedbackEntry("total", "6", [], True)])]
@@ -276,6 +301,11 @@ class FillTests(unittest.TestCase):
         rows = filled_rows(FillOptions(weights={2: "30", 3: "70 %", 4: "", 5: ""}))
         sara = row_for(rows, "Participant1172192")
         self.assertIn("<th>Activitats (30%)</th><th>Examen (70%)</th><th>A1-TOTAL</th>", unstyled(sara[9]))
+
+    def test_teacher_can_type_extra_points(self):
+        rows = filled_rows(FillOptions(weights={2: "50%", 3: "+1"}))
+        sara = row_for(rows, "Participant1172192")
+        self.assertIn("<th>Activitats (50%)</th><th>Examen (+1)</th>", unstyled(sara[9]))
 
     def test_invalid_weight_is_reported_and_left_out(self):
         worksheet = read_worksheet(WORKSHEET_BYTES, "worksheet.csv")
@@ -379,6 +409,20 @@ class GroupedSheetTests(unittest.TestCase):
         self.assertIn("Conceptes 01 (25%)", unstyled(result["feedback_sample"]))
         self.assertIn("Pràctica 02 (25%)", unstyled(result["feedback_sample"]))
 
+    def test_optional_activity_shows_its_extra_points(self):
+        # The footer row holds percents and "+2" under the optional activity.
+        text = (
+            "ESTUDIANT\tConceptes 01\t\t\tConceptes 04 [OPCIONAL]\t\t\tTOTAL\n"
+            "\tintent 1\tintent 2\ttotal\tintent 1\tintent 2\ttotal\t\n"
+            "Costa Pons, Oriol\t6,00\t7,00\t6,80\t9,00\t0,00\t9,00\t8,80\n"
+            "\t\t\t100%\t\t\t+2\t10,00\n"
+        )
+        worksheet = read_worksheet(WORKSHEET_BYTES, "worksheet.csv")
+        sample = unstyled(preview(worksheet, parse_table(text), FillOptions(include_footer=True))["feedback_sample"])
+        self.assertIn("Conceptes 01 (100%)", sample)
+        self.assertIn("Conceptes 04 [OPCIONAL] (+2)", sample)
+        self.assertNotIn("<small>+2</small>", sample)
+
     def test_flat_sheet_has_no_group_row(self):
         sheet = analyse_grades_sheet(parse_table(GRADES_TEXT))
         self.assertEqual((sheet.header_row, sheet.group_row), (1, None))
@@ -476,7 +520,11 @@ class GroupedFeedbackTests(unittest.TestCase):
         html = render_grouped_table(self.GROUPS, layout=LAYOUT_VERTICAL)
         plain = unstyled(html)
         self.assertIn("<th></th><th>Intent 1</th><th>Intent 2</th><th>Intent 3</th><th>Total</th>", plain)
-        self.assertIn("<tr><th>Pràctica 02</th><td>4,00</td><td></td><td>8,00</td><td>8,00</td></tr>", plain)
+        self.assertIn("<tr><th>Pràctica 02</th><td>4,00</td><td>—</td><td>8,00</td><td>8,00</td></tr>", plain)
+        # The attempt Pràctica 02 lacks is a grey dash on its striped row.
+        self.assertIn(
+            f'<td style="text-align:right;vertical-align:middle;{STRIPE_BACKGROUND};{MISSING_ATTEMPT_STYLE}">—</td>', html
+        )
         # A single-column activity: one empty cell across the attempts, the
         # value under the result label.
         self.assertIn('<tr><th>Examen</th><td colspan="3"></td><td>6,25</td></tr>', plain)
