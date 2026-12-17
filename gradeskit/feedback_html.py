@@ -41,9 +41,10 @@ RESULT_STYLE = "font-weight:bold"
 # dash, so it reads apart from an attempt left blank and still shows on paper.
 MISSING_ATTEMPT_MARK = "—"
 MISSING_ATTEMPT_STYLE = "color:#999999"
-# The weight closing a column label, "(50%)", is smaller than the label.
+# The weight closing a column label, "(50%)" or extra points "(+2)", is
+# smaller than the label.
 WEIGHT_STYLE = "font-size:80%"
-WEIGHT_SUFFIX = re.compile(r"\([^()]*%\s*\)$")
+WEIGHT_SUFFIX = re.compile(r"\((?:[^()]*%|\s*\+\s*\d+(?:[.,]\d+)?)\s*\)$")
 
 
 @dataclass

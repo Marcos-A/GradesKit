@@ -196,10 +196,14 @@
   }
 
   // A row above the header can label the activities when it has several
-  // labels and is not a row of weights.
+  // labels and is not a row of weights: percents, maybe with extra points
+  // ("+2"), as the server reads them.
   function canBeGroupRow(row) {
     const filled = row.filter(Boolean);
-    return filled.length >= 2 && !filled.every((cell) => /^\d+(?:[.,]\d+)?\s*%$/.test(cell));
+    const percent = (cell) => /^\d+(?:[.,]\d+)?\s*%$/.test(cell.trim());
+    const bonus = (cell) => /^\+\s*\d+(?:[.,]\d+)?$/.test(cell.trim());
+    const weights = filled.some(percent) && filled.every((cell) => percent(cell) || bonus(cell));
+    return filled.length >= 2 && !weights;
   }
 
   // Options are "3" (header on row 3) or "3+" (rows 2 and 3, activity labels
@@ -218,7 +222,7 @@
   }
 
   function weightField(key, label, weight, invalid) {
-    return `<input type="text" class="weight-input${invalid ? " is-invalid" : ""}" data-weight="${key}" value="${escapeHtml(weight)}" placeholder="pes" inputmode="decimal" autocomplete="off" aria-label="Pes de ${escapeHtml(label)}"${invalid ? ' title="No és un percentatge vàlid"' : ""}>`;
+    return `<input type="text" class="weight-input${invalid ? " is-invalid" : ""}" data-weight="${key}" value="${escapeHtml(weight)}" placeholder="pes" inputmode="decimal" autocomplete="off" aria-label="Pes de ${escapeHtml(label)}"${invalid ? ' title="No és un percentatge ni uns punts extra vàlids"' : ""}>`;
   }
 
   function columnCheck(index, label, checked) {
@@ -300,7 +304,7 @@
 
     const found = Object.keys(grades.detected_weights).length > 0;
     if (grades.invalid_weights.length) {
-      weightsHelp.textContent = "Algun pes no és un percentatge vàlid i no es mostrarà. Exemples acceptats: 50%, 50 o 12,5%.";
+      weightsHelp.textContent = "Algun pes no és un percentatge vàlid i no es mostrarà. Exemples acceptats: 50%, 50, 12,5% o +2 (punts extra).";
     } else if (state.options.weights === null && !found) {
       weightsHelp.textContent = "No s'han trobat percentatges a les notes finals. Si vols mostrar el pes de cada apartat, escriu-lo al costat de la columna.";
     } else {

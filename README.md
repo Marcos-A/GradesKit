@@ -146,9 +146,13 @@ file with another extension is rejected before it is sent.
   includes a percent do not get a second one. A percent in parentheses at the
   end of a header is shown in smaller type. In a grouped sheet the weight
   belongs to the whole activity, whichever of its columns holds it.
+- An optional activity that adds points instead of a percent (`+2`) gets them
+  as its weight, `Conceptes 04 [OPCIONAL] (+2)`, also in smaller type. Such a
+  cell is only read as a weight in a row that also holds percents; elsewhere
+  it stays an ordinary footer value.
 - Weights can be typed, changed or cleared next to each feedback column, which
-  helps when the pasted grades have no percents. `50`, `50%`, `12,5%` and
-  `0,5` are accepted.
+  helps when the pasted grades have no percents. `50`, `50%`, `12,5%`, `0,5`
+  and extra points such as `+2` are accepted.
 - Other values in those rows (maximum grades such as `10,00`) are left out
   unless *Inclou la fila al peu* is checked; they are then shown as a footer
   row, without the percents already shown as weights.
