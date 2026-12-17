@@ -1,400 +1,424 @@
 # GradesKit
 
-GradesKit is a small set of grade tools for the Moodle™ software, available at
-<https://gradeskit.marcos-a.com/>. The interface is in Catalan.
+**Català** · [English](README.en.md)
 
-Each tool has its own tab and address (`#combina`, `#omple`, `#afegeix`).
-Without one in the address, the page opens on the tool last used in that
-browser.
+GradesKit és un petit conjunt d'eines de qualificacions per al programari
+Moodle™, disponible a <https://gradeskit.marcos-a.com/>. La interfície és en
+català.
 
-It was previously called MoodleGradesMerger. It was renamed because the Moodle
-trademark policy does not allow "Moodle" in software or domain names. The
-repository moved from `Marcos-A/MoodleGradesMerger` to
+Cada eina té la seva pestanya i la seva adreça (`#combina`, `#omple`,
+`#afegeix`). Si l'adreça no en porta cap, la pàgina s'obre a l'última eina
+usada en aquell navegador.
+
+Abans es deia MoodleGradesMerger. Es va reanomenar perquè la política de marca
+de Moodle no permet «Moodle» en noms de programari ni de domini. El repositori
+va passar de `Marcos-A/MoodleGradesMerger` a
 [`Marcos-A/GradesKit`](https://github.com/Marcos-A/GradesKit); GitHub
-redirects the old URL.
+redirigeix l'adreça antiga.
 
-## Merge quizzes
+## Combina qüestionaris
 
-This tool combines several Moodle quiz CSV exports into a single result file.
-It is available as:
+Aquesta eina combina diverses exportacions CSV de qüestionaris del Moodle en un
+sol fitxer de resultats. Es pot fer servir com a:
 
-- a web app for uploading CSV files and downloading the merged result as `CSV` or `XLSX`
-- a CLI that keeps the original script workflow for local folders of CSV files
+- una aplicació web per pujar fitxers CSV i baixar el resultat combinat en `CSV` o `XLSX`
+- una CLI que manté el funcionament de l'script original amb carpetes locals de fitxers CSV
 
-### What the tool accepts
+### Què accepta l'eina
 
-The web app accepts:
+L'aplicació web accepta:
 
-- one or more Moodle CSV export files
-- one ZIP file that contains Moodle CSV export files
+- un o més fitxers CSV exportats del Moodle
+- un fitxer ZIP que contingui fitxers CSV exportats del Moodle
 
-Files can be dragged onto the upload box or chosen with a click; either way
-they replace the previous selection. Dropped files with another extension are
-rejected.
+Els fitxers es poden arrossegar a la zona de pujada o triar amb un clic; de
+totes dues maneres substitueixen la selecció anterior. Els fitxers arrossegats
+amb una altra extensió es rebutgen.
 
-Folder uploads and TAR/TGZ archives are no longer part of the web workflow. This keeps the interface simpler and avoids browser-specific behavior.
+Les pujades de carpetes i els arxius TAR/TGZ ja no formen part del flux web. Així la interfície és més senzilla i s'eviten comportaments que depenen del navegador.
 
-### What the generated file contains
+### Què conté el fitxer generat
 
-The merged file is grouped by student and exercise.
+El fitxer combinat s'agrupa per estudiant i exercici.
 
-- The output keeps the student name as `Cognoms, Nom`.
-- The email column is used internally to match the same student across files, but it is not included in the final downloadable result.
-- Exercises are sorted alphabetically so repeated runs produce a stable column order.
+- El resultat manté el nom de l'estudiant com a `Cognoms, Nom`.
+- La columna de correu electrònic s'usa internament per relacionar el mateix estudiant entre fitxers, però no s'inclou al resultat final que es baixa.
+- Els exercicis s'ordenen alfabèticament perquè execucions repetides donin el mateix ordre de columnes.
 
-There are two output layouts, depending on the grading strategy:
+Hi ha dues disposicions del resultat, segons l'estratègia de qualificació:
 
 #### `highest`
 
-This is the original behavior of the repository.
+És el comportament original del repositori.
 
-For each exercise, the result contains only one final grade column with the best valid score.
+Per a cada exercici, el resultat conté una sola columna de nota final amb la millor nota vàlida.
 
-#### `average` and `weighted`
+#### `average` i `weighted`
 
-These strategies keep more detail in the downloadable file:
+Aquestes estratègies conserven més detall al fitxer que es baixa:
 
-- one column per attempt: `intent 1`, `intent 2`, and so on
-- one `total` column with the final grade used for that exercise
+- una columna per intent: `intent 1`, `intent 2`, etc.
+- una columna `total` amb la nota final usada per a aquell exercici
 
-Even if an exercise has only one attempt, the result still shows `intent 1` and `total` so the table shape remains consistent.
+Encara que un exercici només tingui un intent, el resultat mostra `intent 1` i `total` perquè la forma de la taula sigui sempre la mateixa.
 
-### Grading strategies
+### Estratègies de qualificació
 
-The application offers three strategies:
+L'aplicació ofereix tres estratègies:
 
-- `highest`: keep only the highest valid grade
-- `average`: average all valid grades
-- `weighted`: assign a percentage to the highest valid grade and distribute the remaining percentage equally across the other valid grades
+- `highest` (*Només la nota més alta*): conserva només la nota vàlida més alta
+- `average` (*Mitjana de les notes vàlides*): fa la mitjana de totes les notes vàlides
+- `weighted` (*Ponderar la nota més alta*): assigna un percentatge a la nota vàlida més alta i reparteix el percentatge restant a parts iguals entre les altres notes vàlides
 
-In `average` and `weighted`, attempts with a zero grade or no submission are ignored. This follows the project’s long-standing weighted-grade rule and avoids lowering the result with missing work markers from Moodle.
+A `average` i `weighted`, els intents amb nota zero o sense tramesa s'ignoren. Això segueix la regla de nota ponderada que el projecte aplica des de sempre i evita que les marques de feina no feta del Moodle abaixin el resultat.
 
-If an exercise has only one valid grade, that grade is used directly in every strategy.
+Si un exercici només té una nota vàlida, aquesta nota s'usa directament en totes les estratègies.
 
-### Weighted percentage input
+### Percentatge de ponderació
 
-In the web app, the weighted field is always interpreted as a percentage.
+A l'aplicació web, el camp de ponderació sempre s'interpreta com un percentatge.
 
-- If the user omits the `%` sign, the interface adds it automatically.
-- Whole numbers and decimal percentages are accepted.
-- The allowed range is from `0` to `100`.
-- The web interface shows decimals with a comma, for example `12,5%`.
+- Si l'usuari omet el signe `%`, la interfície l'afegeix automàticament.
+- S'accepten percentatges enters i decimals.
+- L'interval permès va de `0` a `100`.
+- La interfície web mostra els decimals amb coma, per exemple `12,5%`.
 
-Examples of accepted web inputs:
+Exemples d'entrades web acceptades:
 
 - `80%`
 - `80`
 - `12,5%`
 - `12,5`
 
-The CLI remains slightly more permissive for backwards compatibility and still accepts ratio-style inputs such as `0.8`.
+La CLI continua sent una mica més permissiva per compatibilitat i encara accepta proporcions com `0.8`.
 
-### Moodle CSV expectations
+### Què s'espera dels CSV del Moodle
 
-The parser expects Moodle export headers to contain these Catalan labels:
+L'analitzador espera que les capçaleres de l'exportació del Moodle continguin aquestes etiquetes en català:
 
-- `Adreça electrònica` for email
-- `Nom` for name
-- `Cognoms` for surname
-- `Qualificació` for grade
+- `Adreça electrònica` per al correu electrònic
+- `Nom` per al nom
+- `Cognoms` per als cognoms
+- `Qualificació` per a la nota
 
-If your Moodle instance exports different column names, update the markers in [`gradeskit/quiz_merge.py`](gradeskit/quiz_merge.py).
+Si el vostre Moodle exporta noms de columna diferents, actualitzeu els marcadors a [`gradeskit/quiz_merge.py`](gradeskit/quiz_merge.py).
 
-## Fill an assignment
+## Omple una tasca
 
-This tool fills the **grade** and **feedback comments** columns of an
-assignment grading worksheet with the teacher's final grades, ready to upload
-back to Moodle.
+Aquesta eina omple les columnes de **qualificació** i de **comentaris de
+retroacció** del full de qualificacions d'una tasca amb les notes finals del
+docent, a punt per tornar-lo a pujar al Moodle.
 
-### Inputs
+### Entrades
 
-1. The grading worksheet CSV, unmodified. In the assignment: *Submissions* →
-   *Download grading worksheet*. The assignment needs the *Offline grading
-   worksheet* and *Feedback comments* feedback types enabled.
-2. The final grades, either pasted from a spreadsheet (copying cells puts the
-   displayed values on the clipboard as tab-separated text, so formulas and
-   formatting are ignored) or uploaded as a CSV (comma or semicolon,
-   UTF-8 or Windows-1252). The last choice is remembered in the browser
-   (`localStorage`).
+1. El CSV del full de qualificacions, sense modificar. A la tasca: *Trameses*
+   → *Descarrega el full de càlcul per qualificar*. La tasca ha de tenir
+   activats el «Full de qualificació fora de línia» i els «Comentaris de
+   retroacció».
+2. Les notes finals, enganxades des d'un full de càlcul (en copiar cel·les,
+   els valors que es veuen passen al porta-retalls com a text separat per
+   tabulacions, de manera que les fórmules i el format s'ignoren) o pujades
+   com a CSV (amb comes o punts i coma, en UTF-8 o Windows-1252). L'última
+   opció triada es recorda al navegador (`localStorage`).
 
-Files can be dragged onto either upload box or chosen with a click. A dropped
-file with another extension is rejected before it is sent.
+Els fitxers es poden arrossegar a qualsevol de les dues zones de pujada o
+triar amb un clic. Un fitxer arrossegat amb una altra extensió es rebutja
+abans d'enviar-lo.
 
-### How the grades sheet is read
+### Com es llegeix el full de notes
 
-- The header row is the row just above the first student, so title rows such
-  as `TOTAL A1 (1a convocatòria)` are skipped and used as the feedback table
-  title.
-- **Two-row headers** are recognised: when the row above the header labels the
-  activities (`Conceptes 01` merged over `intent 1 · intent 2 · total`), the
-  columns are grouped by activity. Activities can have any number of columns
-  (two, three or four attempts and a total), and the last column of each
-  activity is its result. An activity with a single column takes its name from
-  both header cells (`Projecte` over `final` → `Projecte final`), or from the
-  top cell alone when the one below is empty. The row above the header only
-  counts as activity labels when at least two of its cells sit over columns
-  of grades, so a title split over two cells (`Curs 2025-26` … `Grup A`) stays
-  a title. The *Fila de capçalera* list offers *Files 1–2* to turn the
-  grouping on or off.
-- The name column is the one whose values look most like names
-  (`Cognoms, Nom` or `Nom Cognoms`).
-- The **grade is the last column** by default; any other column can be
-  chosen.
-- Percent cells (`50%`) in the rows after the last student, or in a row of
-  percents above the header, are read as the **weight** of each column and
-  shown in its feedback header: `Examen (50%)`. Columns whose header already
-  includes a percent do not get a second one. A percent in parentheses at the
-  end of a header is shown in smaller type. In a grouped sheet the weight
-  belongs to the whole activity, whichever of its columns holds it.
-- An optional activity that adds points instead of a percent (`+2`) gets them
-  as its weight, `Conceptes 04 [OPCIONAL] (+2)`, also in smaller type. Such a
-  cell is only read as a weight in a row that also holds percents; elsewhere
-  it stays an ordinary footer value.
-- Weights can be typed, changed or cleared next to each feedback column, which
-  helps when the pasted grades have no percents. `50`, `50%`, `12,5%`, `0,5`
-  and extra points such as `+2` are accepted.
-- Other values in those rows (maximum grades such as `10,00`) are left out
-  unless *Inclou la fila al peu* is checked; they are then shown as a footer
-  row, without the percents already shown as weights.
-- A row-counter column (`1, 2, 3…`) is left out of the feedback by default.
-- **Identifier columns** are left out of the feedback by default too: DNI/NIE,
-  e-mails, masked values (`****0528Q`) and columns of large unique whole
-  numbers (random keys). A note lists them, and they can still be ticked.
-- In a grouped sheet each activity is one chip with a check per column and a
-  single weight. *Inclou a cada activitat* ticks or clears one column label
-  (`intent 2`, `total`…) in every activity at once, for example to show only
-  the totals.
-- Use **Totes les columnes** to select or clear all feedback columns at once.
-  A dash in the checkbox means only some columns are selected. Clearing the
-  selection keeps the weights you entered for when you select columns again.
+- La fila de capçalera és la que hi ha just a sobre del primer estudiant, de
+  manera que les files de títol com `TOTAL A1 (1a convocatòria)` se salten i
+  s'usen com a títol de la taula de retroacció.
+- Es reconeixen les **capçaleres de dues files**: quan la fila de sobre la
+  capçalera indica les activitats (`Conceptes 01` combinada sobre
+  `intent 1 · intent 2 · total`), les columnes s'agrupen per activitat. Les
+  activitats poden tenir qualsevol nombre de columnes (dos, tres o quatre
+  intents i un total), i l'última columna de cada activitat n'és el resultat.
+  Una activitat d'una sola columna pren el nom de les dues cel·les de
+  capçalera (`Projecte` sobre `final` → `Projecte final`), o només de la de
+  dalt quan la de sota és buida. La fila de sobre la capçalera només compta
+  com a etiquetes d'activitat quan almenys dues de les seves cel·les són
+  sobre columnes de notes, de manera que un títol repartit en dues cel·les
+  (`Curs 2025-26` … `Grup A`) continua sent un títol. La llista *Fila de
+  capçalera* ofereix *Files 1–2* per activar o desactivar l'agrupació.
+- La columna de noms és aquella els valors de la qual s'assemblen més a noms
+  (`Cognoms, Nom` o `Nom Cognoms`).
+- La **nota és l'última columna** per defecte; se'n pot triar qualsevol altra.
+- Les cel·les amb percentatge (`50%`) de les files posteriors a l'últim
+  estudiant, o d'una fila de percentatges a sobre de la capçalera, es llegeixen
+  com el **pes** de cada columna i es mostren a la seva capçalera de
+  retroacció: `Examen (50%)`. Les columnes la capçalera de les quals ja
+  inclou un percentatge no en reben un segon. Un percentatge entre parèntesis
+  al final d'una capçalera es mostra en lletra més petita. En un full agrupat,
+  el pes pertany a tota l'activitat, sigui quina sigui la columna que el
+  contingui.
+- Una activitat opcional que suma punts en lloc d'un percentatge (`+2`) els
+  rep com a pes, `Conceptes 04 [OPCIONAL] (+2)`, també en lletra més petita.
+  Una cel·la així només es llegeix com a pes en una fila que també conté
+  percentatges; en altres llocs continua sent un valor normal del peu.
+- Els pesos es poden escriure, canviar o esborrar al costat de cada columna de
+  retroacció, cosa útil quan les notes enganxades no porten percentatges.
+  S'accepten `50`, `50%`, `12,5%`, `0,5` i punts extra com `+2`.
+- Els altres valors d'aquestes files (notes màximes com `10,00`) queden fora
+  tret que es marqui *Inclou la fila al peu*; aleshores es mostren com una
+  fila de peu, sense els percentatges que ja es mostren com a pesos.
+- Una columna comptadora de files (`1, 2, 3…`) queda fora de la retroacció
+  per defecte.
+- Les **columnes identificadores** també queden fora de la retroacció per
+  defecte: DNI/NIE, correus electrònics, valors emmascarats (`****0528Q`) i
+  columnes de nombres enters grans i únics (claus aleatòries). Una nota les
+  enumera, i encara es poden marcar.
+- En un full agrupat, cada activitat és una pastilla amb una casella per
+  columna i un sol pes. *Inclou a cada activitat* marca o desmarca una
+  etiqueta de columna (`intent 2`, `total`…) a totes les activitats alhora,
+  per exemple per mostrar només els totals.
+- Feu servir **Totes les columnes** per seleccionar o desmarcar totes les
+  columnes de retroacció alhora. Un guionet a la casella indica que només
+  algunes columnes estan seleccionades. En desmarcar la selecció es conserven
+  els pesos introduïts per quan es tornin a seleccionar columnes.
 
-- The **Horitzontal / Vertical** toggle next to the example comment sets the
-  feedback table's orientation. Vertical puts one row per column, which reads
-  better when there are many columns, with the grades aligned to the right.
-  The choice is remembered in the browser.
-  With a grouped sheet, horizontal keeps both header rows (each activity
-  spanning its columns) and vertical becomes a grid: one row per activity, one
-  column per attempt label and the result last, in bold. The final grade (the
-  grade column, such as `TOTAL`) is in bold in both layouts, with or without
-  grouped columns. Activities with fewer attempts show a grey `—` in the
-  attempt columns they lack, and a single-column activity puts its value in
-  the result column. Attempt labels are matched without case, accents or
-  spaces (`Intent 1` = `intent1`). If activities name their result
-  differently (`total`, `nota`), the result column shows each name:
-  `Total / Nota`.
-- With a grouped sheet, *Mostra «—» en lloc de 0* (off by default) writes `—`
-  instead of a red `0,00` for attempts a student did not need: the zeros after
-  their last graded attempt, when the activity's result equals that attempt
-  (`10,00 · — · 10,00`). A zero that counts towards the result
-  (`6,00 · 0,00 · 1,20`), or an activity with no grade at all, is kept.
+- El commutador **Horitzontal / Vertical** al costat del comentari d'exemple
+  fixa l'orientació de la taula de retroacció. Vertical posa una fila per
+  columna, que es llegeix millor quan hi ha moltes columnes, amb les notes
+  alineades a la dreta. L'opció es recorda al navegador.
+  Amb un full agrupat, horitzontal conserva les dues files de capçalera (cada
+  activitat ocupa les seves columnes) i vertical es converteix en una
+  quadrícula: una fila per activitat, una columna per etiqueta d'intent i el
+  resultat al final, en negreta. La nota final (la columna de nota, com
+  `TOTAL`) és en negreta en totes dues disposicions, amb columnes agrupades o
+  sense. Les activitats amb menys intents mostren un `—` gris a les columnes
+  d'intent que no tenen, i una activitat d'una sola columna posa el seu valor
+  a la columna de resultat. Les etiquetes d'intent es comparen sense tenir en
+  compte majúscules, accents ni espais (`Intent 1` = `intent1`). Si les
+  activitats anomenen el resultat de manera diferent (`total`, `nota`), la
+  columna de resultat mostra cada nom: `Total / Nota`.
+- Amb un full agrupat, *Mostra «—» en lloc de 0* (desactivat per defecte)
+  escriu `—` en lloc d'un `0,00` vermell per als intents que un estudiant no
+  ha necessitat: els zeros posteriors al seu últim intent qualificat, quan el
+  resultat de l'activitat és igual a aquell intent (`10,00 · — · 10,00`). Un
+  zero que compta per al resultat (`6,00 · 0,00 · 1,20`), o una activitat
+  sense cap nota, es conserva.
 
-Every guess can be changed in the review step.
+Totes les suposicions es poden canviar al pas de revisió.
 
-### Matching students
+### Relació d'estudiants
 
-Names are compared as words without accents or punctuation, and
-`Cognoms, Nom` is reordered to `Nom Cognoms`, which is how Moodle writes the
-full name. If the grades include an email column, emails are compared first.
+Els noms es comparen com a paraules sense accents ni puntuació, i
+`Cognoms, Nom` es reordena com a `Nom Cognoms`, que és com el Moodle escriu el
+nom complet. Si les notes inclouen una columna de correu electrònic, primer es
+comparen els correus.
 
-- Same words → matched.
-- Every word of the shorter name appears in the longer one (a missing second
-  surname), or a very similar spelling → **probable**: the teacher must
-  confirm it before it is used.
-- Two equally good candidates → left unmatched, so the teacher chooses.
+- Mateixes paraules → relacionat.
+- Totes les paraules del nom més curt apareixen al més llarg (falta el segon
+  cognom), o una grafia molt semblant → **probable**: el docent l'ha de
+  confirmar abans que s'usi.
+- Dos candidats igual de bons → no es relaciona, perquè triï el docent.
 
-Participants without a grade are left exactly as they were.
+Els participants sense nota es deixen exactament com estaven.
 
-### What the output keeps
+### Què conserva el resultat
 
-Moodle finds the worksheet columns by their exact header text in the user's
-language, so the header row is never changed. Worksheets in Catalan, Spanish,
-English, Galician, Basque, French, Portuguese, Italian and German are
-recognised (strings taken from the official language packs).
+El Moodle troba les columnes del full pel text exacte de la capçalera en
+l'idioma de l'usuari, de manera que la fila de capçalera no es canvia mai. Es
+reconeixen fulls en català, castellà, anglès, gallec, basc, francès,
+portuguès, italià i alemany (textos presos dels paquets d'idioma oficials).
 
-- Grades use the same decimal separator as the worksheet's maximum grade.
-  Moodle reads them with the user's locale, where `.` can be a thousands
-  separator.
-- Grades outside `0`–maximum are not written; Moodle would silently skip them.
-- Feedback is a single-line HTML table with Bootstrap classes
-  (`table table-sm table-bordered`); Moodle stores imported comments as HTML.
-  It has the sheet title, the chosen columns with their weights in the
-  headers, and the footer row only when *Inclou la fila al peu* is checked
-  (in the grid, footer values appear in small type under each value).
-- The file is UTF-8 and comma-separated, the defaults of Moodle's upload form.
+- Les notes usen el mateix separador decimal que la nota màxima del full. El
+  Moodle les llegeix amb la configuració regional de l'usuari, on `.` pot ser
+  un separador de milers.
+- Les notes fora de l'interval `0`–màxim no s'escriuen; el Moodle se les
+  saltaria sense avisar.
+- La retroacció és una taula HTML d'una sola línia amb classes de Bootstrap
+  (`table table-sm table-bordered`); el Moodle desa els comentaris importats
+  com a HTML. Porta el títol del full, les columnes triades amb els seus pesos
+  a les capçaleres i la fila de peu només quan es marca *Inclou la fila al
+  peu* (a la quadrícula, els valors del peu apareixen en lletra petita sota
+  cada valor).
+- El fitxer és UTF-8 i separat per comes, els valors per defecte del
+  formulari de pujada del Moodle.
 
-### Uploading to Moodle
+### Pujada al Moodle
 
-*Submissions* → *Upload grading worksheet*. If students already had a grade,
-tick *Allow updating records that have been modified more recently in Moodle
-than in the spreadsheet*. Moodle cannot parse localised dates such as
-`dimecres, 7 d’octubre 2026` in the worksheet, so without that option it
-treats every existing grade as newer and skips it.
+*Trameses* → *Puja un full de qualificacions*. Si alguns estudiants ja tenien
+nota, marqueu *Permet l'actualització de registres que s'hagin modificat més
+recentment a Moodle que al full de càlcul*. El Moodle no pot interpretar dates
+localitzades com `dimecres, 7 d’octubre 2026` al full, de manera que sense
+aquesta opció considera més recent cada nota existent i se la salta.
 
-## Add grades
+## Afegeix notes
 
-This tool matches grades to the teacher's own student list and copies one or
-more grade columns to the clipboard, ready to paste beside that list in a
-spreadsheet.
+Aquesta eina relaciona les notes amb la llista d'estudiants del mateix docent i
+copia una o més columnes de notes al porta-retalls, a punt per enganxar-les al
+costat d'aquella llista en un full de càlcul.
 
-### The two lists
+### Les dues llistes
 
-Both lists are pasted from a spreadsheet or uploaded as a CSV, like the final
-grades of the fill tool. Each list remembers the last choice in the browser
-(`localStorage`); if storage is blocked, it starts on pasting.
+Totes dues llistes s'enganxen des d'un full de càlcul o es pugen com a CSV,
+com les notes finals de l'eina d'omplir. Cada llista recorda l'última opció
+triada al navegador (`localStorage`); si l'emmagatzematge està bloquejat,
+comença amb l'opció d'enganxar.
 
-Each step says in one line what it expects, with the details below the box.
+Cada pas diu en una línia què espera, amb els detalls a sota de la zona.
 
-1. **Main list**: the teacher's students, one per row, with the names
-   (`Nom Cognoms` or `Cognoms, Nom`) in any column, usually the first or
-   second, and any other columns (IDs, exercise grades…). Title rows above
-   the header are allowed.
-2. **Grades to add**: usually the assignment grading worksheet downloaded
-   from Moodle (*Full de qualificacions*), or any list with at least a column
-   of names and one or more grade columns. `Qualificació` or `Qualificacions`
-   is selected by default (ignoring accents and case), falling back to the
-   last column with values. Use **Columnes de notes** in the review step to
-   select one or more columns. **Totes les columnes** selects all available
-   grade columns or clears them when all are selected. A dash means only some
-   are selected. Select at least one column to copy the result. Moodle's `-`
-   counts as a missing grade.
+1. **Llista principal**: els estudiants del docent, un per fila, amb els noms
+   (`Nom Cognoms` o `Cognoms, Nom`) en qualsevol columna, normalment la
+   primera o la segona, i qualsevol altra columna (identificadors, notes
+   d'exercicis…). Es permeten files de títol a sobre de la capçalera.
+2. **Notes per afegir**: normalment el full de qualificacions de la tasca
+   baixat del Moodle (*Full de qualificacions*), o qualsevol llista amb almenys
+   una columna de noms i una o més columnes de notes. `Qualificació` o
+   `Qualificacions` se selecciona per defecte (sense tenir en compte accents ni
+   majúscules), i si no hi és, l'última columna amb valors. Feu servir
+   **Columnes de notes** al pas de revisió per seleccionar-ne una o més.
+   **Totes les columnes** selecciona totes les columnes de notes disponibles o
+   les desmarca quan ja estan totes seleccionades. Un guionet indica que només
+   algunes estan seleccionades. Cal seleccionar almenys una columna per copiar
+   el resultat. El `-` del Moodle compta com a nota que falta.
 
-Problems are reported as soon as a list is in, without waiting for the
-other one:
+Els problemes s'avisen tan bon punt hi ha una llista, sense esperar l'altra:
 
-- an error, above the boxes, when no column of names is found or when the
-  grades list has a single column;
-- a warning, below the boxes, when most "names" in the main list are a
-  single word (IDs, groups, first names only), or when a selected grade column
-  has text values but no numbers.
+- un error, a sobre de les zones, quan no es troba cap columna de noms o quan
+  la llista de notes només té una columna;
+- un avís, a sota de les zones, quan la majoria dels «noms» de la llista
+  principal són d'una sola paraula (identificadors, grups, només noms de pila),
+  o quan una columna de notes seleccionada té valors de text però cap nombre.
 
-A row with a number in it is never taken as a header, and neither is a
-guessed header that matches a student of the other list, so lists that start
-directly with a student work too. Pasted text is split on tabs only, so a
-one-column paste of `Cognoms, Nom` stays whole. The preview names the header
-row left out of the result, in case a student was taken for it. The header
-rows and the name columns can also be changed in the review step.
+Una fila amb un nombre no es pren mai com a capçalera, ni tampoc una capçalera
+suposada que coincideixi amb un estudiant de l'altra llista, de manera que
+també funcionen les llistes que comencen directament amb un estudiant. El text
+enganxat només es divideix per tabulacions, de manera que una sola columna de
+`Cognoms, Nom` es manté sencera. La previsualització indica la fila de
+capçalera que queda fora del resultat, per si s'hagués pres un estudiant per
+capçalera. Les files de capçalera i les columnes de noms també es poden canviar
+al pas de revisió.
 
-### How names are matched
+### Com es relacionen els noms
 
-It uses the same matching as the fill tool: `Nom Cognoms` and
-`Cognoms, Nom` are the same person, accents and punctuation are ignored, and
-a missing middle name or second surname is accepted. A missing word combined
-with a small spelling difference (`Garsia, Maria` / `María García Puig`) is
-also accepted when every word of the shorter name is close to a word of the
-longer one.
+Fa servir la mateixa relació que l'eina d'omplir: `Nom Cognoms` i
+`Cognoms, Nom` són la mateixa persona, s'ignoren accents i puntuació, i
+s'accepta que falti un segon nom o un segon cognom. Una paraula que falta
+combinada amb una petita diferència d'escriptura (`Garsia, Maria` /
+`María García Puig`) també s'accepta quan cada paraula del nom més curt
+s'assembla a una paraula del més llarg.
 
-Unlike the fill tool, close matches (*Semblant*) are used straight away;
-they are highlighted, like ambiguous students (*Dubtós*), so they can be
-checked and changed. The matching table is sorted alphabetically.
+A diferència de l'eina d'omplir, les coincidències properes (*Semblant*) s'usen
+directament; es ressalten, com els estudiants dubtosos (*Dubtós*), perquè es
+puguin comprovar i canviar. La taula de relacions s'ordena alfabèticament.
 
-- Each selected column gets a `0` for a student missing from the grades list.
-  For matched students, an empty cell or `-` becomes `0` in that column.
-- Students who only appear in the grades list are shown in a warning with
-  their selected grades and are left out of the result.
+- Cada columna seleccionada rep un `0` per a un estudiant que no és a la
+  llista de notes. Per als estudiants relacionats, una cel·la buida o `-` es
+  converteix en `0` en aquella columna.
+- Els estudiants que només apareixen a la llista de notes es mostren en un avís
+  amb les seves notes seleccionades i queden fora del resultat.
 
-### What is copied
+### Què es copia
 
-No header: one row per row of the main list after its header, in the same
-order and blank rows included, so the result lines up when pasted beside the
-first student. Empty rows at the end, such as footers, are left out. The
-selected columns keep their order in the grades list. Choose one of these formats.
+Sense capçalera: una fila per cada fila de la llista principal posterior a la
+seva capçalera, en el mateix ordre i amb les files buides incloses, de manera
+que el resultat quadra en enganxar-lo al costat del primer estudiant. Les files
+buides del final, com els peus, queden fora. Les columnes seleccionades
+mantenen l'ordre de la llista de notes. Trieu un d'aquests formats.
 
-- **Nom i notes** copies the student's name as written in the main list,
-  followed by the selected grades.
-- **Només les notes** copies just the selected grades.
+- **Nom i notes** copia el nom de l'estudiant tal com està escrit a la llista
+  principal, seguit de les notes seleccionades.
+- **Només les notes** copia només les notes seleccionades.
 
-The choice is remembered in the browser. Grades are copied with a
-decimal comma (`7.25` becomes `7,25`); text such as `NP` stays as written. The text is tab-separated, which is what
-spreadsheets expect on the clipboard; only cells with a tab or a line break
-are quoted.
+L'opció es recorda al navegador. Les notes es copien amb coma decimal (`7.25`
+passa a ser `7,25`); el text com `NP` es manté tal com està escrit. El text
+està separat per tabulacions, que és el que esperen els fulls de càlcul al
+porta-retalls; només van entre cometes les cel·les amb una tabulació o un salt
+de línia.
 
-## Local run with Docker
+## Execució local amb Docker
 
-Build and run locally:
+Construïu-la i executeu-la localment:
 
 ```bash
 docker build -t gradeskit .
 docker run --rm -p 8000:8000 gradeskit
 ```
 
-The app runs on `http://127.0.0.1:8000`.
+L'aplicació s'executa a `http://127.0.0.1:8000`.
 
-## CLI usage
+## Ús de la CLI
 
-The quiz merge tool can also run from the command line:
+L'eina de combinar qüestionaris també es pot executar des de la línia d'ordres:
 
 ```bash
 python3 -m gradeskit merge /path/to/CSVFilesFolder
 python3 -m gradeskit merge /path/to/CSVFilesFolder 0.8
 ```
 
-Passing a percentage switches to weighted mode. The CLI uses the same logic as the web app, so both give the same results. It replaces the old `MoodleGradesMerger.py` script.
+Passar un percentatge activa el mode ponderat. La CLI fa servir la mateixa lògica que l'aplicació web, de manera que totes dues donen els mateixos resultats. Substitueix l'antic script `MoodleGradesMerger.py`.
 
-## Project structure
+## Estructura del projecte
 
-- [`app.py`](app.py): dependency-free WSGI web app (routes only)
-- [`templates/index.html`](templates/index.html): page markup, rendered with `string.Template`
-- [`static/`](static/): stylesheet and the browser scripts for each tool
-- [`gradeskit/quiz_merge.py`](gradeskit/quiz_merge.py): quiz parsing, grade calculation, and CSV generation
-- [`gradeskit/fill.py`](gradeskit/fill.py): fill tool flow (preview and filled worksheet)
-- [`gradeskit/add_grades.py`](gradeskit/add_grades.py): add-grades tool (list detection, matching and copied text)
-- [`gradeskit/moodle_worksheet.py`](gradeskit/moodle_worksheet.py): grading worksheet headers per language, reading and writing
-- [`gradeskit/grades_sheet.py`](gradeskit/grades_sheet.py): detection of header, name, grade, weights and footer rows in the teacher's sheet
-- [`gradeskit/matching.py`](gradeskit/matching.py): student name matching
-- [`gradeskit/feedback_html.py`](gradeskit/feedback_html.py): feedback table HTML
-- [`gradeskit/tabular.py`](gradeskit/tabular.py): CSV and clipboard parsing helpers
-- [`gradeskit/xlsx.py`](gradeskit/xlsx.py): minimal XLSX writer
-- [`gradeskit/build_info.py`](gradeskit/build_info.py): build and release identification
-- [`gradeskit/__main__.py`](gradeskit/__main__.py): CLI entrypoint
-- [`scripts/`](scripts/): deployment and build-identification scripts
-- [`tests/`](tests/): regression tests
-- [`Dockerfile`](Dockerfile): container image used for local runs and deployment
+- [`app.py`](app.py): aplicació web WSGI sense dependències (només rutes)
+- [`templates/index.html`](templates/index.html): marcatge de la pàgina, renderitzat amb `string.Template`
+- [`static/`](static/): full d'estils i scripts del navegador per a cada eina
+- [`gradeskit/quiz_merge.py`](gradeskit/quiz_merge.py): lectura dels qüestionaris, càlcul de notes i generació del CSV
+- [`gradeskit/fill.py`](gradeskit/fill.py): flux de l'eina d'omplir (previsualització i full omplert)
+- [`gradeskit/add_grades.py`](gradeskit/add_grades.py): eina d'afegir notes (detecció de llistes, relació i text copiat)
+- [`gradeskit/moodle_worksheet.py`](gradeskit/moodle_worksheet.py): capçaleres del full de qualificacions per idioma, lectura i escriptura
+- [`gradeskit/grades_sheet.py`](gradeskit/grades_sheet.py): detecció de les files de capçalera, nom, nota, pesos i peu al full del docent
+- [`gradeskit/matching.py`](gradeskit/matching.py): relació de noms d'estudiants
+- [`gradeskit/feedback_html.py`](gradeskit/feedback_html.py): HTML de la taula de retroacció
+- [`gradeskit/tabular.py`](gradeskit/tabular.py): funcions per llegir CSV i el porta-retalls
+- [`gradeskit/xlsx.py`](gradeskit/xlsx.py): generador XLSX mínim
+- [`gradeskit/build_info.py`](gradeskit/build_info.py): identificació de compilació i versió
+- [`gradeskit/__main__.py`](gradeskit/__main__.py): punt d'entrada de la CLI
+- [`scripts/`](scripts/): scripts de desplegament i d'identificació de compilació
+- [`tests/`](tests/): proves de regressió
+- [`Dockerfile`](Dockerfile): imatge de contenidor per a execucions locals i desplegament
 
-## Tests
+## Proves
 
 ```bash
 python -m unittest discover -s tests
 ```
 
-## Docker deployment
+## Desplegament amb Docker
 
-The container starts the built-in Python web server on port `8000`. The application is intentionally standard-library-only so the image can be built and deployed without installing third-party Python packages.
+El contenidor arrenca el servidor web integrat de Python al port `8000`. L'aplicació només fa servir la biblioteca estàndard expressament, perquè la imatge es pugui construir i desplegar sense instal·lar paquets de Python de tercers.
 
-The production container is defined in `/srv/compose/gradeskit/compose.yml`.
-Deploy from a clean checkout with:
+El contenidor de producció es defineix a `/srv/compose/gradeskit/compose.yml`.
+Desplegueu des d'una còpia neta amb:
 
 ```bash
 scripts/deploy.sh
 ```
 
-### Build identification
+### Identificació de compilació
 
-Every deployment shows which commit it runs, without needing a release:
+Cada desplegament mostra quin commit executa, sense necessitat d'una versió
+publicada:
 
-- [`scripts/build-env.sh`](scripts/build-env.sh) bakes the commit SHA and
-  build time into the image (also its `org.opencontainers.image.revision`
-  label). It refuses an invalid SHA or uncommitted changes (`ALLOW_DIRTY=1`
-  overrides).
-- [`scripts/update-release-info.sh`](scripts/update-release-info.sh) writes the
-  latest published GitHub release (via `gh` on the host) to
-  `build-meta/release-info.json`, mounted read-only into the container.
-  Deploying never creates or bumps a release. After publishing one
-  (`gh release create v2.1.0 --generate-notes`), run
+- [`scripts/build-env.sh`](scripts/build-env.sh) incrusta a la imatge el SHA
+  del commit i l'hora de compilació (també a l'etiqueta
+  `org.opencontainers.image.revision`). Rebutja un SHA no vàlid o canvis sense
+  confirmar (`ALLOW_DIRTY=1` ho permet).
+- [`scripts/update-release-info.sh`](scripts/update-release-info.sh) escriu
+  l'última versió publicada a GitHub (amb `gh` a l'amfitrió) a
+  `build-meta/release-info.json`, muntat només de lectura al contenidor.
+  Desplegar no crea ni incrementa mai una versió. Després de publicar-ne una
+  (`gh release create v2.1.0 --generate-notes`), executeu
   `scripts/update-release-info.sh build-meta/release-info.json "$(docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' gradeskit-web:local)"`;
-  the app picks it up without a rebuild. If no release can be verified, none
-  is shown.
-- `APP_ENV` (`production` or `preview`), `REPO_URL` and `REPO_VISIBILITY` are
-  runtime settings in the compose file.
-- Both scripts are unchanged copies of the canonical `app-build-info` v1
-  scripts (see their header); update them by re-copying, not by editing here.
+  l'aplicació la recull sense recompilar. Si no es pot verificar cap versió,
+  no se'n mostra cap.
+- `APP_ENV` (`production` o `preview`), `REPO_URL` i `REPO_VISIBILITY` són
+  paràmetres d'execució al fitxer compose.
+- Tots dos scripts són còpies sense canvis dels scripts canònics
+  `app-build-info` v1 (vegeu-ne la capçalera); s'actualitzen tornant-los a
+  copiar, no editant-los aquí.
 
-`GET /build-info.json` returns the environment, `build.sha`/`shortSha`/`builtAt`
-and the `release` (or `null`). The page footer shows `v2.0.0 · 3507843`, or
-`Build 3507843` with no release, `Preview · 3507843` outside production, and
-`Build unknown` when the image was built without `scripts/deploy.sh` (for
-example a plain `docker build`). With `REPO_VISIBILITY=private` it shows only
-the release.
+`GET /build-info.json` retorna l'entorn, `build.sha`/`shortSha`/`builtAt` i la
+`release` (o `null`). El peu de pàgina mostra `v2.0.0 · 3507843`, o
+`Build 3507843` sense versió publicada, `Preview · 3507843` fora de producció,
+i `Build unknown` quan la imatge s'ha construït sense `scripts/deploy.sh` (per
+exemple, amb un `docker build` simple). Amb `REPO_VISIBILITY=private` només
+mostra la versió.
 
-## License
+## Llicència
 
-This project is licensed under `AGPL-3.0-only`. See [LICENSE](LICENSE).
+Aquest projecte té llicència `AGPL-3.0-only`. Vegeu [LICENSE](LICENSE).
