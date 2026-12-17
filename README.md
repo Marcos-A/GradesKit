@@ -213,7 +213,12 @@ comparen els correus.
 - Totes les paraules del nom més curt apareixen al més llarg (falta el segon
   cognom), o una grafia molt semblant → **probable**: el docent l'ha de
   confirmar abans que s'usi.
-- Dos candidats igual de bons → no es relaciona, perquè triï el docent.
+- Un nom d'una sola paraula, com en una llista només de cognoms (`Ashraf` /
+  `Ashraf, Shahid`), → **probable**, però només si la paraula s'escriu igual i
+  és un dels cognoms, mai el nom.
+- Dos candidats igual de bons, o un candidat igual de bo per a dues persones
+  (`Moreno` per a dos estudiants que es diuen Moreno) → no es relaciona, perquè
+  triï el docent.
 
 Els participants sense nota es deixen exactament com estaven.
 
@@ -300,11 +305,15 @@ Fa servir la mateixa relació que l'eina d'omplir: `Nom Cognoms` i
 s'accepta que falti un segon nom o un segon cognom. Una paraula que falta
 combinada amb una petita diferència d'escriptura (`Garsia, Maria` /
 `María García Puig`) també s'accepta quan cada paraula del nom més curt
-s'assembla a una paraula del més llarg.
+s'assembla a una paraula del més llarg. També es relaciona una llista només
+amb cognoms (`Ashraf`, `Rani`), sempre que cada cognom sigui d'un sol
+estudiant.
 
 A diferència de l'eina d'omplir, les coincidències properes (*Semblant*) s'usen
-directament; es ressalten, com els estudiants dubtosos (*Dubtós*), perquè es
-puguin comprovar i canviar. La taula de relacions s'ordena alfabèticament.
+directament; es ressalten, com els estudiants dubtosos (*Dubtós*) i els que
+no es troben a les notes (*Sense nota*), perquè es puguin comprovar i canviar.
+El `0` que rep un d'aquests estudiants també es ressalta al resultat, perquè
+no es confongui amb una nota real. La taula de relacions s'ordena alfabèticament.
 
 - Cada columna seleccionada rep un `0` per a un estudiant que no és a la
   llista de notes. Per als estudiants relacionats, una cel·la buida o `-` es

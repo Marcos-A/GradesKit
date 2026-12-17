@@ -776,8 +776,26 @@ textarea:focus {
   color: var(--warning-text);
 }
 
-.status-probable td {
+.status-badge-none {
+  background: var(--warning-bg);
+  color: var(--warning-text);
+}
+
+/* Rows the teacher should look at: a close match or no match at all. */
+.status-probable td,
+.status-none td {
   background: rgba(196, 128, 22, 0.05);
+}
+
+/* The 0 of an unmatched student is a filler, not a grade. */
+.match-table .grade-filler {
+  color: var(--warning-text);
+  font-weight: 400;
+}
+
+.sheet-preview .row-unmatched td.col-grade {
+  background: var(--warning-bg);
+  color: var(--warning-text);
 }
 
 .link-button {

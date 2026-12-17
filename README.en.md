@@ -202,7 +202,12 @@ full name. If the grades include an email column, emails are compared first.
 - Every word of the shorter name appears in the longer one (a missing second
   surname), or a very similar spelling → **probable**: the teacher must
   confirm it before it is used.
-- Two equally good candidates → left unmatched, so the teacher chooses.
+- A one-word name, as in a list of surnames only (`Ashraf` / `Ashraf, Shahid`),
+  → **probable**, but only when the word is spelled the same and is one of the
+  surnames, never the first name.
+- Two equally good candidates, or one candidate equally good for two people
+  (`Moreno` for two students called Moreno) → left unmatched, so the teacher
+  chooses.
 
 Participants without a grade are left exactly as they were.
 
@@ -283,11 +288,14 @@ It uses the same matching as the fill tool: `Nom Cognoms` and
 a missing middle name or second surname is accepted. A missing word combined
 with a small spelling difference (`Garsia, Maria` / `María García Puig`) is
 also accepted when every word of the shorter name is close to a word of the
-longer one.
+longer one. A list with surnames only (`Ashraf`, `Rani`) is matched too, as
+long as each surname belongs to one student only.
 
 Unlike the fill tool, close matches (*Semblant*) are used straight away;
-they are highlighted, like ambiguous students (*Dubtós*), so they can be
-checked and changed. The matching table is sorted alphabetically.
+they are highlighted, like ambiguous students (*Dubtós*) and students not
+found in the grades (*Sense nota*), so they can be checked and changed. The
+`0` such a student gets is also highlighted in the result, so it is not
+mistaken for a real grade. The matching table is sorted alphabetically.
 
 - Each selected column gets a `0` for a student missing from the grades list.
   For matched students, an empty cell or `-` becomes `0` in that column.

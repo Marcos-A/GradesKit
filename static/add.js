@@ -266,10 +266,12 @@
           ? `<small class="row-warning">Pot ser ${escapeHtml(student.alternatives.join(" o "))}: tria’n un.</small>`
           : "";
         const rowStatus = student.status === "ambiguous" ? "probable" : student.status;
+        // The 0 given to a student nobody matched yet is a filler, not a grade.
+        const filler = student.grades_row == null && student.status !== "manual" ? " grade-filler" : "";
         return `<tr class="status-${rowStatus}">
           <td>${escapeHtml(student.name)}${note}</td>
           <td><select data-row="${student.row}" aria-label="Estudiant per a ${escapeHtml(student.name)}">${options}</select></td>
-          ${student.grades.map((grade) => `<td class="grade-cell">${escapeHtml(grade)}</td>`).join("")}
+          ${student.grades.map((grade) => `<td class="grade-cell${filler}">${escapeHtml(grade)}</td>`).join("")}
           <td><span class="status status-badge-${rowStatus}">${STATUS_LABELS[student.status]}</span></td>
         </tr>`;
       })
@@ -292,11 +294,18 @@
       ? ""
       : `No s’inclou la fila ${header + 1} de la llista principal («${truncate(result.master.rows[header].filter(Boolean).join(" · "))}») ni les anteriors. Si és un estudiant, tria «Sense capçalera» a dalt.`;
     const students = new Set(result.master.student_rows);
+    // Students given a 0 because no grades row was found for them (not by
+    // the teacher's choice), so the filler 0 stands out in the copied text too.
+    const unmatched = new Set(
+      result.students.filter((student) => student.grades_row == null && student.status !== "manual").map((student) => student.row),
+    );
     const body = result.output_rows
       .map((row, rowIndex) => {
-        const rowClass = students.has(rowIndex + result.output_first_row) ? "row-student" : "row-ignored";
+        const masterRow = rowIndex + result.output_first_row;
+        const rowClass = !students.has(masterRow) ? "row-ignored" : unmatched.has(masterRow) ? "row-student row-unmatched" : "row-student";
+        const title = rowClass.includes("row-unmatched") ? ' title="Sense correspondència a les notes"' : "";
         const cells = row
-          .map((cell, index) => `<td${withName && index === 0 ? "" : ' class="col-grade"'}>${escapeHtml(cell)}</td>`)
+          .map((cell, index) => `<td${withName && index === 0 ? "" : ` class="col-grade"${title}`}>${escapeHtml(cell)}</td>`)
           .join("");
         return `<tr class="${rowClass}">${cells}</tr>`;
       })

@@ -19,6 +19,7 @@ SCORE_EMAIL = 4
 SCORE_SAME_WORDS = 3
 SCORE_SUBSET = 2
 SCORE_SIMILAR = 1
+SCORE_ONE_WORD = 1
 SIMILARITY_THRESHOLD = 0.88
 # Per word, so "Garcia" / "Garsia" and "Ana" / "Anna" pass but "Pau" / "Pol"
 # and "Joan" / "Juan" do not.
@@ -51,6 +52,14 @@ def name_words(name: str) -> list[str]:
     return cleaned.split()
 
 
+def surname_words(name: str) -> list[str] | None:
+    """Normalised surnames of a "Cognoms, Nom" name; None without a comma."""
+
+    if "," not in name:
+        return None
+    return NON_WORD_PATTERN.sub(" ", strip_accents(name.split(",", 1)[0]).casefold()).split()
+
+
 def match_score(left: Person, right: Person) -> int:
     if left.email and right.email and left.email.casefold() == right.email.casefold():
         return SCORE_EMAIL
@@ -66,6 +75,14 @@ def match_score(left: Person, right: Person) -> int:
     # name appears in the longer one.
     if len(shorter) >= 2 and shorter <= longer:
         return SCORE_SUBSET
+
+    # A list with only surnames: "Ashraf" / "Ashraf, Shahid". The word must
+    # be one of the surnames (any word if the order is unknown), so "Maria"
+    # never matches "Garcia, Maria", and no typos are allowed;
+    # `match_people` drops it if it fits more than one person.
+    if len(shorter) == 1:
+        long_name = left.name if set(left_words) == longer else right.name
+        return SCORE_ONE_WORD if shorter <= set(surname_words(long_name) or longer) else 0
 
     # Typos such as "Jodar" / "Jordar".
     ratio = SequenceMatcher(None, " ".join(left_words), " ".join(right_words)).ratio()
@@ -85,7 +102,9 @@ def match_people(participants: list[Person], students: list[Person]) -> dict[int
     """Pair each participant with at most one student.
 
     Strongest pairs are assigned first. A participant with two equally good
-    candidates is left unmatched, so the teacher picks the right one.
+    candidates is left unmatched, so the teacher picks the right one; so is
+    a student who is the best candidate of two participants equally, such as
+    "Moreno" for both "Moreno Perals, Ana" and "Moreno Rodriguez, Pau".
     """
 
     scores = {
@@ -102,6 +121,13 @@ def match_people(participants: list[Person], students: list[Person]) -> dict[int
             top = max(score for score, _ in candidates)
             best_for_participant[participant.key] = [student for score, student in candidates if score == top]
 
+    # Students claimed equally by several participants.
+    claims: dict[int, list[int]] = {}
+    for (participant_key, student_key), score in scores.items():
+        if student_key in best_for_participant[participant_key]:
+            claims.setdefault(student_key, []).append(score)
+    contested = {student for student, claimed in claims.items() if claimed.count(max(claimed)) > 1}
+
     matches = {participant.key: Match(status=STATUS_NONE) for participant in participants}
     used_students: set[int] = set()
     for (participant_key, student_key), score in sorted(scores.items(), key=lambda item: -item[1]):
@@ -113,6 +139,9 @@ def match_people(participants: list[Person], students: list[Person]) -> dict[int
             match.alternatives = best
             continue
         if student_key not in best:
+            continue
+        if student_key in contested:
+            match.alternatives = best
             continue
         match.candidate = student_key
         match.score = score
