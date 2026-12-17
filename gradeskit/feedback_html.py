@@ -185,7 +185,8 @@ def _grid_cell(entry: FeedbackEntry | None, striped: bool, bold: bool) -> str:
 
 
 def _missing_attempt_cell(striped: bool) -> str:
-    style = f"{_value_style('', striped, RIGHT)};{MISSING_ATTEMPT_STYLE}"
+    # Centred: a dash is not a number to line up with the grades.
+    style = f"{_value_style('', striped)};{MISSING_ATTEMPT_STYLE}"
     return f'<td style="{style}">{MISSING_ATTEMPT_MARK}</td>'
 
 
