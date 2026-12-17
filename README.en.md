@@ -209,7 +209,8 @@ full name. If the grades include an email column, emails are compared first.
   (`Moreno` for two students called Moreno) → left unmatched, so the teacher
   chooses.
 
-Participants without a grade are left exactly as they were.
+Participants without a grade are left exactly as they were. They are
+highlighted (*Sense nota*), like probable matches, so they are easy to check.
 
 ### What the output keeps
 

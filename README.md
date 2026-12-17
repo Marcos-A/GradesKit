@@ -220,7 +220,8 @@ comparen els correus.
   (`Moreno` per a dos estudiants que es diuen Moreno) → no es relaciona, perquè
   triï el docent.
 
-Els participants sense nota es deixen exactament com estaven.
+Els participants sense nota es deixen exactament com estaven. Es ressalten
+(*Sense nota*), com les coincidències probables, perquè es revisin fàcilment.
 
 ### Què conserva el resultat
 
