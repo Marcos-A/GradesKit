@@ -145,8 +145,13 @@ def analyse_list(rows: list[list[str]], header_row: int | None, name_column: int
     if detect_header and has_full_names([row[name_column] for row in rows[header_row + 1 :]]):
         # Students have a name and a surname, so a one-word name cell ("Nom")
         # right after the detected header is the real header; one-column
-        # lists with a title row ("Grup 1A") need this.
-        while header_row + 2 < len(rows) and len(name_words(rows[header_row + 1][name_column])) == 1:
+        # lists with a title row ("Grup 1A") need this. A row with a number
+        # is a student with a surname only ("Ashraf", 8), never a header.
+        while (
+            header_row + 2 < len(rows)
+            and len(name_words(rows[header_row + 1][name_column])) == 1
+            and not any(parse_number(cell) is not None for cell in rows[header_row + 1])
+        ):
             header_row += 1
     header = rows[header_row] if header_row != NO_HEADER else [""] * width
     return StudentList(
@@ -167,6 +172,9 @@ def header_is_student(names: StudentList, other: StudentList) -> bool:
     starts with a header; if that "header" matches a student of the other
     list, it is a student. Students have at least a name and a surname, so
     one-word headers such as "Nom" never count, even if both lists use them.
+    One-word rows of the other list (a list of surnames only) count only
+    against a "Cognoms, Nom" header, so "Alumne" never makes "Nom alumne" a
+    student.
     """
 
     if names.header_row == NO_HEADER:
@@ -174,7 +182,11 @@ def header_is_student(names: StudentList, other: StudentList) -> bool:
     header = Person(key=-1, name=names.name(names.header_row))
     if len(name_words(header.name)) < 2:
         return False
-    return any(match_score(header, Person(key=row, name=other.name(row))) > 0 for row in other.student_rows)
+    return any(
+        match_score(header, Person(key=row, name=other.name(row))) > 0
+        for row in other.student_rows
+        if "," in header.name or len(name_words(other.name(row))) >= 2
+    )
 
 
 def master_warnings(master: StudentList) -> list[str]:
@@ -358,8 +370,10 @@ def preview(master_rows: list[list[str]] | None, grade_rows: list[list[str]] | N
             "alternatives": [grades.name(row) for row in plan.alternatives],
         })
     used = {plan.grades_row for plan in plans if plan.grades_row is not None}
+    # Candidates of an ambiguous student are already named in that row.
+    pending = {row for plan in plans if plan.status == STATUS_AMBIGUOUS for row in plan.alternatives}
     for row in grades.student_rows:
-        if row not in used:
+        if row not in used and row not in pending:
             values = grades_of(row)
             result["unused"].append({
                 "row": row,

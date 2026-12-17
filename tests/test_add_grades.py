@@ -76,6 +76,44 @@ class MatchingTests(unittest.TestCase):
         matches = match_people([Person(1, "Vidal Roca, Pau")], [Person(2, "Pol Vidal")])
         self.assertIsNone(matches[1].candidate)
 
+    def test_surname_only_names_are_matched(self):
+        matches = match_people(
+            [Person(1, "Ashraf, Shahid"), Person(2, "Rani, Kashaf"), Person(3, "Costa Pons, Oriol")],
+            [Person(10, "Ashraf"), Person(11, "Rani"), Person(12, "Pons")],
+        )
+        self.assertEqual((matches[1].candidate, matches[1].status), (10, STATUS_PROBABLE))
+        self.assertEqual((matches[2].candidate, matches[2].status), (11, STATUS_PROBABLE))
+        self.assertEqual(matches[3].candidate, 12)
+
+    def test_first_student_with_a_surname_only_is_not_a_header(self):
+        result = run(master="Ashraf, Shahid\nCosta Pons, Oriol\n", grades="Nom\tNota\nAshraf\t8\nCosta Pons\t9,5\n")
+        self.assertEqual(result["grades"]["header_row"], 0)
+        self.assertEqual(result["text"], "Ashraf, Shahid\t8\nCosta Pons, Oriol\t9,5\n")
+
+    def test_one_word_never_matches_a_first_name(self):
+        matches = match_people([Person(1, "Garcia Puig, Maria")], [Person(10, "Maria")])
+        self.assertIsNone(matches[1].candidate)
+
+    def test_one_word_shared_by_two_students_is_left_for_the_teacher(self):
+        matches = match_people(
+            [Person(1, "Moreno Perals, Ana"), Person(2, "Moreno Rodriguez, Pau")], [Person(10, "Moreno")]
+        )
+        self.assertIsNone(matches[1].candidate)
+        self.assertIsNone(matches[2].candidate)
+        self.assertEqual((matches[1].alternatives, matches[2].alternatives), ([10], [10]))
+
+    def test_shared_surname_is_ambiguous_and_not_reported_as_missing(self):
+        master = "Moreno Perals, Ana\nMoreno Rodriguez, Pau\n"
+        result = run(master=master, grades="Nom\tNota\nMoreno\t7\n")
+        self.assertEqual([student["status"] for student in result["students"]], ["ambiguous", "ambiguous"])
+        self.assertEqual(result["unused"], [])
+
+    def test_one_word_beside_a_better_match_is_not_used(self):
+        matches = match_people(
+            [Person(1, "Moreno Perals, Ana")], [Person(10, "Moreno"), Person(11, "Moreno Perals")]
+        )
+        self.assertEqual(matches[1].candidate, 11)
+
     def test_missing_student_gets_zero(self):
         student = by_name(run())["Romero, Hugo"]
         self.assertIsNone(student["grades_row"])
@@ -189,6 +227,13 @@ class OutputTests(unittest.TestCase):
         self.assertEqual(result["grades"]["header_row"], 0)
         self.assertEqual(result["master"]["header_row"], 1)
         self.assertEqual(result["text"], "Costa Pons, Oriol\t7\n")
+
+    def test_header_is_not_a_student_because_of_a_one_word_row(self):
+        master = "Nom alumne\nCosta Pons, Oriol\n"
+        grades = "Cognom\tNota\nAlumne\t5\nCosta\t8\n"
+        result = run(master=master, grades=grades)
+        self.assertEqual(result["master"]["header_row"], 0)
+        self.assertEqual(result["text"], "Costa Pons, Oriol\t8\n")
 
     def test_one_column_paste_is_not_split_at_commas(self):
         rows = parse_table("Costa Pons, Oriol\nRomero, Hugo\n", keep_blank=True, delimiter="\t")
