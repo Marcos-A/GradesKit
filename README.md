@@ -172,7 +172,8 @@ file with another extension is rejected before it is sent.
   spanning its columns) and vertical becomes a grid: one row per activity, one
   column per attempt label and the result last, in bold. The final grade (the
   grade column, such as `TOTAL`) is in bold in both layouts, with or without
-  grouped columns. Activities with fewer attempts leave cells empty, and a single-column activity puts its value in
+  grouped columns. Activities with fewer attempts show a grey `—` in the
+  attempt columns they lack, and a single-column activity puts its value in
   the result column. Attempt labels are matched without case, accents or
   spaces (`Intent 1` = `intent1`). If activities name their result
   differently (`total`, `nota`), the result column shows each name:

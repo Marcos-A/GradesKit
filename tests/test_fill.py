@@ -14,6 +14,7 @@ from pathlib import Path
 from gradeskit.feedback_html import (
     FAIL_STYLE,
     GRID_HEADER_STYLE,
+    MISSING_ATTEMPT_STYLE,
     RESULT_STYLE,
     HEADER_STYLE,
     ROW_HEADER_STYLE,
@@ -476,7 +477,11 @@ class GroupedFeedbackTests(unittest.TestCase):
         html = render_grouped_table(self.GROUPS, layout=LAYOUT_VERTICAL)
         plain = unstyled(html)
         self.assertIn("<th></th><th>Intent 1</th><th>Intent 2</th><th>Intent 3</th><th>Total</th>", plain)
-        self.assertIn("<tr><th>Pràctica 02</th><td>4,00</td><td></td><td>8,00</td><td>8,00</td></tr>", plain)
+        self.assertIn("<tr><th>Pràctica 02</th><td>4,00</td><td>—</td><td>8,00</td><td>8,00</td></tr>", plain)
+        # The attempt Pràctica 02 lacks is a grey dash on its striped row.
+        self.assertIn(
+            f'<td style="text-align:right;vertical-align:middle;{STRIPE_BACKGROUND};{MISSING_ATTEMPT_STYLE}">—</td>', html
+        )
         # A single-column activity: one empty cell across the attempts, the
         # value under the result label.
         self.assertIn('<tr><th>Examen</th><td colspan="3"></td><td>6,25</td></tr>', plain)

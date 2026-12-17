@@ -37,6 +37,10 @@ FAIL_STYLE = "color:#e00000"
 # Column labels under an activity ("intent 1", "total") in two-row headers.
 SUBHEADER_STYLE = f"{CENTER};background-color:#b6d7a8;color:#274e13;font-weight:bold;white-space:nowrap"
 RESULT_STYLE = "font-weight:bold"
+# An attempt column the activity does not have, in the vertical grid: a grey
+# dash, so it reads apart from an attempt left blank and still shows on paper.
+MISSING_ATTEMPT_MARK = "—"
+MISSING_ATTEMPT_STYLE = "color:#999999"
 # The weight closing a column label, "(50%)", is smaller than the label.
 WEIGHT_STYLE = "font-size:80%"
 WEIGHT_SUFFIX = re.compile(r"\([^()]*%\s*\)$")
@@ -179,11 +183,17 @@ def _grid_cell(entry: FeedbackEntry | None, striped: bool, bold: bool) -> str:
     return f'<td style="{style}">{escape(entry.value)}{footers}</td>'
 
 
+def _missing_attempt_cell(striped: bool) -> str:
+    style = f"{_value_style('', striped, RIGHT)};{MISSING_ATTEMPT_STYLE}"
+    return f'<td style="{style}">{MISSING_ATTEMPT_MARK}</td>'
+
+
 def _render_grid(groups: list[FeedbackGroup], title: str) -> str:
     """One row per activity and one column per attempt label, with the result last.
 
-    Attempts are lined up by label, so activities with fewer attempts leave
-    cells empty; a single-column activity puts its value in the result column.
+    Attempts are lined up by label, so activities with fewer attempts show a
+    grey dash in the columns they lack; a single-column activity puts its
+    value in the result column.
     """
 
     attempts: dict[str, str] = {}
@@ -220,7 +230,10 @@ def _render_grid(groups: list[FeedbackGroup], title: str) -> str:
             )
             cells = gap + _grid_cell(result, striped, bool(result and result.final))
         else:
-            cells = "".join(_grid_cell(by_attempt.get(key), striped, False) for key in attempts)
+            cells = "".join(
+                _grid_cell(by_attempt[key], striped, False) if key in by_attempt else _missing_attempt_cell(striped)
+                for key in attempts
+            )
             cells += _grid_cell(result, striped, bool(attempts) or bool(result and result.final))
         rows.append(f"<tr>{_label_cell(group.label, ROW_HEADER_STYLE)}{cells}</tr>")
     return f"{TABLE_OPEN}<thead>{title_html}{header_html}</thead><tbody>{''.join(rows)}</tbody></table>"
